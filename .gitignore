@@ -10,3 +10,4 @@ data/
 CODEX_PROMPT.md
 CODEX_FIX_PROMPT.md
 CODEX_FIX2_PROMPT.md
+.release/

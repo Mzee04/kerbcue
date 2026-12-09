@@ -13,7 +13,8 @@
     "server": "node --env-file-if-exists=.env server/src/index.ts",
     "test": "node --test server/test/*.test.ts",
     "pack": "npm run build && evenhub pack app.json dist -o kerbcue.ehpk --sdk-ver 0.0.16",
-    "simulate": "evenhub-simulator http://localhost:5173"
+    "simulate": "evenhub-simulator http://localhost:5173",
+    "pack:release": "node scripts/pack-release.mjs"
   },
   "dependencies": {
     "@evenrealities/even_hub_sdk": "0.0.16",

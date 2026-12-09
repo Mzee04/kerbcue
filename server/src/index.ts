@@ -34,7 +34,10 @@ const telegram = token ? new TelegramClient(token) : undefined
 const botUsername = telegram ? await telegram.getUsername() : undefined
 const dataFile = dataFileFromEnv()
 const jobs = new JobStore(dataFile)
-const demo = !telegram && process.env.NODE_ENV !== 'production'
+const sandbox = process.env.KERBCUE_REVIEW_SANDBOX?.trim() === '1'
+if (sandbox && telegram) throw new Error('KERBCUE_REVIEW_SANDBOX=1 must not run with TELEGRAM_BOT_TOKEN set.')
+// Sandbox is public on purpose, so the open demo routes that add jobs and links stay off.
+const demo = !telegram && !sandbox && process.env.NODE_ENV !== 'production'
 const api = createApi({
   jobs,
   telegram,
@@ -43,6 +46,7 @@ const api = createApi({
   groupId,
   publicOrigin: process.env.PUBLIC_ORIGIN?.trim() || '*',
   demo,
+  sandbox,
 })
 
 const server = createServer(async (incoming, outgoing) => {
@@ -82,6 +86,8 @@ server.listen(port, '0.0.0.0', () => {
     // Retries card edits that failed earlier, including ones saved before a restart.
     cardSyncFor(telegram, jobs).start(stop.signal)
     if (!groupId) console.log('Courier linking stays off until TELEGRAM_GROUP_CHAT_ID is set.')
+  } else if (sandbox) {
+    console.log('Review sandbox: devices link themselves as Reviewer and example jobs are kept open. Not for real dispatch.')
   } else if (demo) {
     console.log('Demo mode: POST /jobs adds jobs and POST /couriers/demo-link links a courier.')
   }

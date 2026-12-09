@@ -1,18 +1,10 @@
 import { permissions } from '../app.json'
+import { resolveBackendOrigin } from './origin.ts'
 import type { ClaimResponse, CourierStatus, LinkResponse, OpenJobsResponse, StatusResponse } from '../shared/jobs.ts'
 
 function backendOrigin(): string {
-  const configured = permissions.find(permission => permission.name === 'network')?.whitelist[0]
-  if (!configured) throw new Error('Add the backend origin to app.json.')
-  const url = new URL(configured)
-  if (
-    !['http:', 'https:'].includes(url.protocol)
-    || url.username || url.password || url.pathname !== '/' || url.search || url.hash
-    || url.origin !== configured
-  ) {
-    throw new Error('Use a full backend origin in app.json.')
-  }
-  return url.origin
+  const whitelist = permissions.find(permission => permission.name === 'network')?.whitelist ?? []
+  return resolveBackendOrigin(whitelist, import.meta.env.VITE_KERBCUE_BACKEND)
 }
 
 export type StatusResult = StatusResponse | { conflict: true } | { forbidden: true }

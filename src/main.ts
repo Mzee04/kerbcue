@@ -178,7 +178,7 @@ async function start(): Promise<void> {
       const lines = link && !linking
         ? ['Link your Telegram', `Send /start ${link.code}`, `to ${bot}`]
         : [offline ? 'Offline. Retrying...' : 'Getting a link code...']
-      return { text: ['Kerbcue', '', ...lines, '', exitHint].join('\n'), linkUrl: link?.link }
+      return { text: ['Kerbcue', '', ...lines, '', ...(link && !linking ? ['Dispatch group members only'] : []), exitHint].join('\n'), linkUrl: link?.link }
     }
 
     // A claimed job stays on screen until it is delivered.
@@ -198,7 +198,8 @@ async function start(): Promise<void> {
     const job = busy?.kind === 'claim' ? busy.job : jobs[index]
     if (!job) {
       const status = offline ? 'Offline. Retrying...' : 'No open jobs'
-      return { text: ['Kerbcue', '', status, ...(message ? [message] : []), '', exitHint].join('\n') }
+      const help = offline ? ['Check your phone connection'] : ['New jobs from your dispatcher', 'appear here automatically']
+      return { text: ['Kerbcue', '', status, ...(message ? [message] : help), '', exitHint].join('\n') }
     }
 
     const title = busy ? 'Kerbcue' : `Kerbcue  ${index + 1}/${jobs.length}`

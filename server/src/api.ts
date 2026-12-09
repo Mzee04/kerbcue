@@ -10,6 +10,7 @@ import type {
 import { courierNameOf, jobDetailsOf, newJob, type JobStore } from './jobs.ts'
 import type { Router } from './routing.ts'
 import { cardSyncFor } from './cardsync.ts'
+import { ensureSandboxJobs } from './sandbox.ts'
 import type { TelegramClient } from './telegram.ts'
 
 const demoJob: JobDetails = {
@@ -29,6 +30,8 @@ interface ApiOptions {
   groupId?: string
   publicOrigin: string
   demo: boolean
+  /** Review sandbox: devices link themselves as "Reviewer" and the board is topped up with example jobs. */
+  sandbox?: boolean
   /** Link-code limits per client IP and in total, per minute. */
   linkLimits?: { perIp: number; total: number }
 }
@@ -102,7 +105,7 @@ function deviceKeyOf(request: Request): string | undefined {
 }
 
 export function createApi({
-  jobs, telegram, botUsername, router, groupId, publicOrigin, demo, linkLimits = { perIp: 10, total: 120 },
+  jobs, telegram, botUsername, router, groupId, publicOrigin, demo, sandbox = false, linkLimits = { perIp: 10, total: 120 },
 }: ApiOptions) {
   const limitLinks = createLinkLimiter(linkLimits)
   const cards = telegram ? cardSyncFor(telegram, jobs) : undefined
@@ -143,6 +146,7 @@ export function createApi({
         const courier = jobs.courierFor(deviceKey) ?? null
         // Addresses are only for linked couriers still in the group. Unlinked devices just get their link status.
         if (courier) await requireGroupMember(courier)
+        if (sandbox && courier) ensureSandboxJobs(jobs)
         return json({
           jobs: courier ? jobs.listOpen() : [],
           active: courier ? jobs.listActive(courier.id) : [],
@@ -171,6 +175,8 @@ export function createApi({
         }
         const link = jobs.createLink()
         if (!link) throw new HttpError(503, 'Too many pending links. Try again later.')
+        // The sandbox has no Telegram step, so the device is linked straight away.
+        if (sandbox) jobs.completeLink(link.code, { id: `demo:reviewer-${link.code.toLowerCase()}`, name: 'Reviewer' })
         return json({
           ...link,
           ...(botUsername ? { link: `https://t.me/${botUsername}?start=${link.code}` } : {}),

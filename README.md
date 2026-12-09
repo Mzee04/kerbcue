@@ -23,6 +23,10 @@ Only the courier who claimed a job can move it forward. Steps can't be skipped o
 
 Built by Toyyib Olamilekan for Messaging & News and Best Telegram Integration at Heads Up: Even Realities. Kerbcue started on 23 Nov 2026 after the build window opened at 08:00 UTC. The project did not exist before that date. It started from the official Even Hub minimal template. [Hackathon](https://dorahacks.io/hackathon/even-realities/detail) · [Template](https://github.com/even-realities/evenhub-templates/tree/main/minimal)
 
+## Publish on Even Hub
+
+See [docs/EVEN_HUB.md](docs/EVEN_HUB.md) for hosting, the release pack command (`npm run pack:release`), the review sandbox and listing copy, and [PRIVACY.md](PRIVACY.md) for the privacy policy.
+
 ## Run the local demo
 
 Use Node.js 22.18 or later. The project pins Even Hub SDK 0.0.16, CLI 0.2.0, and simulator 0.9.5. The SDK requires Even Realities App 2.2.10 or later.

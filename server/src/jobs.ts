@@ -273,6 +273,12 @@ export class JobStore {
       job.status !== 'open' && job.status !== 'delivered' && job.courierId === courierId ? [job] : [])
   }
 
+  /** Deliveries by one courier at or after `since` (epoch ms). */
+  deliveredSince(courierId: string, since: number): number {
+    return [...this.state.jobs.values()].filter(({ job }) =>
+      job.status === 'delivered' && job.courierId === courierId && Date.parse(job.deliveredAt ?? '') >= since).length
+  }
+
   // Courier identity -------------------------------------------------------
 
   /** Starts a link for a new device. Only a hash of the device key is kept. */

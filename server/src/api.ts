@@ -99,6 +99,13 @@ async function readJson(request: Request): Promise<Record<string, unknown>> {
   throw new HttpError(400, 'Expected a JSON object.')
 }
 
+/** Start of the courier's day as the client sees it. Invalid or far-off values fall back to the last 24 h. */
+export function dayStart(value: string | null, now = Date.now()): number {
+  const parsed = value ? Date.parse(value) : Number.NaN
+  const day = 24 * 60 * 60 * 1000
+  return Number.isFinite(parsed) && parsed <= now && parsed >= now - 36 * 60 * 60 * 1000 ? parsed : now - day
+}
+
 function deviceKeyOf(request: Request): string | undefined {
   const match = /^Bearer ([A-Za-z\d_-]{16,128})$/.exec(request.headers.get('Authorization') ?? '')
   return match?.[1]
@@ -141,7 +148,7 @@ export function createApi({
     }
 
     try {
-      const { pathname } = new URL(request.url)
+      const { pathname, searchParams } = new URL(request.url)
       if (pathname === '/jobs' && request.method === 'GET') {
         const courier = jobs.courierFor(deviceKey) ?? null
         // Addresses are only for linked couriers still in the group. Unlinked devices just get their link status.
@@ -151,6 +158,7 @@ export function createApi({
           jobs: courier ? jobs.listOpen() : [],
           active: courier ? jobs.listActive(courier.id) : [],
           courier,
+          ...(courier ? { deliveredToday: jobs.deliveredSince(courier.id, dayStart(searchParams.get('since'))) } : {}),
           linkPending: !courier && jobs.isLinkPending(deviceKey),
         } satisfies OpenJobsResponse)
       }

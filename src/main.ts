@@ -8,7 +8,6 @@ import {
 } from '@evenrealities/even_hub_sdk'
 import {
   distanceLine,
-  nextStatus,
   type AssignedJob,
   type Courier,
   type CourierStatus,
@@ -17,6 +16,7 @@ import {
   type OpenJob,
   type RouteEstimate,
 } from '../shared/jobs.ts'
+import { nextStopView, wakingServer } from '../shared/stops.ts'
 import { createJobsClient } from './api.ts'
 import { deliveryConfirmMs, deliveryTap, isConfirming, type PendingConfirm } from './confirm.ts'
 
@@ -154,6 +154,11 @@ async function start(): Promise<void> {
   let courier: Courier | null = null
   let loaded = false
   let offline = false
+  // A free host can sleep, so until the first successful load a slow or failing start reads
+  // "Waking server" (up to 2 min) instead of "Offline".
+  const startedAt = Date.now()
+  let deliveredToday = 0
+  const offlineText = () => wakingServer(startedAt, Date.now(), loaded) ? 'Waking server... ~1 min' : 'Offline. Retrying...'
   let linking = false
   let busy: Action | undefined
   let confirmation: { text: string; until: number } | undefined
@@ -169,7 +174,7 @@ async function start(): Promise<void> {
     if (confirmation && confirmation.until > now) return { text: confirmation.text }
 
     if (!api || !loaded) {
-      const status = !api ? 'Check backend setup' : offline ? 'Offline. Retrying...' : 'Loading jobs...'
+      const status = !api ? 'Check backend setup' : offline || wakingServer(startedAt, Date.now(), loaded) ? offlineText() : 'Loading jobs...'
       return { text: ['Kerbcue', '', status, '', exitHint].join('\n') }
     }
 
@@ -177,34 +182,35 @@ async function start(): Promise<void> {
       const bot = link?.link ? `@${new URL(link.link).pathname.slice(1)}` : 'the Kerbcue bot'
       const lines = link && !linking
         ? ['Link your Telegram', `Send /start ${link.code}`, `to ${bot}`]
-        : [offline ? 'Offline. Retrying...' : 'Getting a link code...']
+        : [offline ? offlineText() : 'Getting a link code...']
       return { text: ['Kerbcue', '', ...lines, '', ...(link && !linking ? ['Dispatch group members only'] : []), exitHint].join('\n'), linkUrl: link?.link }
     }
 
     // A claimed job stays on screen until it is delivered.
-    const current = busy?.kind === 'advance' ? busy.job : busy ? undefined : active[0]
-    if (current) {
-      const to = nextStatus[current.status]
-      const state = current.status === 'claimed' ? `Claimed by ${shorten(current.courierName, 18)}` : 'Picked up'
+    const view = busy?.kind === 'claim' ? undefined : nextStopView(active, deliveredToday, shorten)
+    const current = view?.stop
+    if (view && current) {
+      const to: CourierStatus = current.kind === 'pickup' ? 'picked_up' : 'delivered'
       const hint = busy ? 'Saving...'
-        : isConfirming(confirmDelivery, current.id, now) ? 'Tap again to confirm delivered'
-          : message ?? (offline ? 'Offline. Retrying...' : to === 'picked_up' ? 'Tap: mark picked up' : 'Tap: mark delivered')
+        : isConfirming(confirmDelivery, current.job.id, now) ? 'Tap again to confirm delivered'
+          : message ?? (offline ? offlineText() : to === 'picked_up' ? 'Tap: mark picked up' : 'Tap: mark delivered')
       return {
-        action: busy || !to ? undefined : { kind: 'advance', job: current, to },
-        text: ['Kerbcue  My job', ...deliveryLines(current), '', state, hint].join('\n'),
+        action: busy ? undefined : { kind: 'advance', job: current.job, to },
+        text: [`Kerbcue  ${view.title}`, ...view.lines, '', hint].join('\n'),
       }
     }
 
     const job = busy?.kind === 'claim' ? busy.job : jobs[index]
     if (!job) {
-      const status = offline ? 'Offline. Retrying...' : 'No open jobs'
-      const help = offline ? ['Check your phone connection'] : ['New jobs from your dispatcher', 'appear here automatically']
+      const status = offline ? offlineText() : 'No open jobs'
+      const help = offline ? ['Check your phone connection'] : [
+        'New jobs from your dispatcher', 'appear here automatically', ...(deliveredToday ? [`Today: ${deliveredToday} delivered`] : [])]
       return { text: ['Kerbcue', '', status, ...(message ? [message] : help), '', exitHint].join('\n') }
     }
 
     const title = busy ? 'Kerbcue' : `Kerbcue  ${index + 1}/${jobs.length}`
     const status = busy ? 'Claiming...' : 'Open | Tap to claim'
-    const hint = !busy && (message || (offline ? 'Offline. Retrying...' : undefined)
+    const hint = !busy && (message || (offline ? offlineText() : undefined)
       || (jobs.length > 1 ? 'Swipe to browse' : undefined))
     return {
       action: busy ? undefined : { kind: 'claim', job },
@@ -289,6 +295,7 @@ async function start(): Promise<void> {
       courier = response.courier
       loaded = true
       offline = false
+      deliveredToday = response.deliveredToday ?? 0
       // No link yet, or the code expired before the courier sent /start.
       if (!courier && !response.linkPending) await startLink()
     } catch {
@@ -341,6 +348,7 @@ async function start(): Promise<void> {
         ? active.filter(mine => mine.id !== updated.id)
         : active.map(mine => mine.id === updated.id ? updated : mine)
       if (updated.status === 'delivered') {
+        deliveredToday += 1
         confirmation = {
           // Only claim the dispatcher saw it when the Telegram card edit succeeded.
           text: ['Kerbcue', '', 'Delivered', shorten(updated.drop),

@@ -1,10 +1,10 @@
-# Render Blueprint for the Kerbcue review-sandbox backend (always-on, Starter plan).
-# Dashboard: New > Blueprint > pick this repo and branch. Needs a card on file at Render.
+# Render Blueprint for the Kerbcue review-sandbox backend (free plan: no card, sleeps after 15 min idle).
+# Live service: https://kerbcue-backend.onrender.com. A paid Starter plan (card needed) keeps it awake.
 services:
   - type: web
     name: kerbcue-backend
     runtime: node
-    plan: starter
+    plan: free
     region: frankfurt
     branch: even-hub-polish
     autoDeployTrigger: off

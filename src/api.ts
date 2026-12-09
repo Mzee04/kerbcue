@@ -30,7 +30,10 @@ export function createJobsClient(signal: AbortSignal, deviceKey: () => string | 
 
   return {
     async list(): Promise<OpenJobsResponse> {
-      const response = await request('/jobs')
+      // The phone's local midnight, so "today" matches the courier's day, not the server's.
+      const midnight = new Date()
+      midnight.setHours(0, 0, 0, 0)
+      const response = await request(`/jobs?since=${encodeURIComponent(midnight.toISOString())}`)
       if (!response.ok) throw new Error('Could not load jobs.')
       return response.json()
     },

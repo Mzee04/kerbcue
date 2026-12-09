@@ -53,6 +53,8 @@ export interface OpenJobsResponse {
   /** Jobs the calling courier has claimed and not yet delivered. */
   active: AssignedJob[]
   courier: Courier | null
+  /** Deliveries this courier finished since the start of their day (the client sends `?since=`). */
+  deliveredToday?: number
   /** True while this device's link code waits for the courier's Telegram /start. */
   linkPending: boolean
 }

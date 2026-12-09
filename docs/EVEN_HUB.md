@@ -4,7 +4,7 @@ Source of truth: the [App Submission & QA Guidelines](https://hub.evenrealities.
 
 ## 1. Host a backend
 
-A published app cannot call `http://localhost:8787`. Run the backend behind HTTPS with a public domain you control. Keep `TELEGRAM_BOT_TOKEN` in server environment variables only. Never bundle it in the `.ehpk`.
+A published app cannot call `http://localhost:8787`. `app.json` therefore whitelists the hosted sandbox. For local work with the simulator, temporarily use `http://localhost:8787` (see README). Run the backend behind HTTPS with a public domain you control. Keep `TELEGRAM_BOT_TOKEN` in server environment variables only. Never bundle it in the `.ehpk`.
 
 | Backend | Env | Purpose |
 | --- | --- | --- |
@@ -19,7 +19,7 @@ The Even WebView calls the backend from its own origin, so the backend must send
 KERBCUE_BACKEND_ORIGIN=https://your-sandbox.example.com npm run pack:release
 ```
 
-This writes `.release/app.json` with that origin as the only network whitelist entry, builds with the same origin, and packs `kerbcue.ehpk` against SDK 0.0.16. `app.json` in git is untouched, so local development keeps using localhost.
+This writes `.release/app.json` with that origin as the only network whitelist entry, builds with the same origin, and packs `kerbcue.ehpk` against SDK 0.0.16. `app.json` in git already whitelists the hosted sandbox (https://kerbcue-backend.onrender.com), so the release pack just re-states it.
 
 ## 3. Beta test, then submit
 
@@ -28,7 +28,7 @@ evenhub login
 evenhub pack .release/app.json dist -o kerbcue.ehpk --sdk-ver 0.0.16 -c   # -c checks package_id is free
 evenhub create kerbcue.ehpk --name "Kerbcue" --tagline "Job cues for couriers" --icon public/icon.png
 evenhub testers add you@example.com
-evenhub promote 0.1.0 --to beta
+evenhub promote 0.2.0 --to beta
 ```
 
 Install from Even Realities App → Me → Beta tester, lock the phone for 5 minutes, then submit for review in the portal. Review also needs the store listing complete (developer info, screenshots from `store/screenshots/`, permission info, icon) and a privacy policy URL (`PRIVACY.md`).
@@ -43,4 +43,6 @@ Install from Even Realities App → Me → Beta tester, lock the phone for 5 min
 
 ## Hosting on Render (review sandbox)
 
-`render.yaml` is a Blueprint for an always-on Starter web service in Frankfurt (`KERBCUE_REVIEW_SANDBOX=1`, in-memory store, no secrets). In the Render dashboard choose New > Blueprint, pick this repo and the `even-hub-polish` branch. Render needs a card on file. Then run `KERBCUE_BACKEND_ORIGIN=https://<service>.onrender.com npm run pack:release`.
+Live: https://kerbcue-backend.onrender.com (Render Free web service, Frankfurt, `KERBCUE_REVIEW_SANDBOX=1`, in-memory store, no secrets). `render.yaml` is the same setup as a Blueprint.
+
+Free services sleep after 15 minutes without traffic and take about a minute to wake. The glasses app shows "Waking server... ~1 min" and keeps retrying instead of "Offline". A restart also clears the in-memory store, and each device simply re-links itself as Reviewer. Upgrading the service to a paid plan (card needed) removes the sleep. Redeploy after a push: Render dashboard → Manual Deploy (auto-deploy is off).

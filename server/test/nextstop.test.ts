@@ -35,7 +35,7 @@ test('stops: a drop never precedes its own pickup, and delivered jobs are ignore
 
 test('leg distance is labelled, and absent when nothing can be measured', () => {
   const stops = buildStops([job('a', 'claimed', '2026-12-09T09:00:00Z'), job('b', 'claimed', '2026-12-09T09:10:00Z')])
-  assert.equal(legLine(stops, 0), undefined, 'first pickup has no rider position')
+  assert.match(legLine(stops, 0) ?? '', /^Trip 11 km straight-line$/, 'no rider position, so the job trip is shown and labelled')
   assert.match(legLine(stops, 1) ?? '', /^Leg 11 km straight-line$/)
   const carried = buildStops([job('c', 'picked_up', '2026-12-09T08:00:00Z')])
   assert.match(legLine(carried, 0) ?? '', /^Trip 11 km straight-line$/)
@@ -51,6 +51,7 @@ test('next stop view: order, distance, remaining and delivered today, within gla
   assert.ok(view.lines.includes('DROP: Drop b'))
   assert.ok(view.lines.includes('Then pickup: Pickup a'))
   assert.ok(view.lines.some(line => line.startsWith('Trip 11 km')))
+  assert.ok(view.lines.includes('To next 11 km straight-line'), 'drop b (6.6) to pickup a (6.5) is about 11 km')
   assert.ok(view.lines.includes('Today: 4 delivered, 3 left'))
   assert.ok(view.lines.every(line => [...line].length <= 32), 'every line fits the display')
   const long = nextStopView([job('x', 'claimed', '2026-12-09T09:00:00Z', { pickup: 'A very long pickup address in Lagos Island', drop: 'Another very long drop address' })], 0, short)

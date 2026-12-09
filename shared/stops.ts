@@ -35,19 +35,16 @@ function formatKm(km: number): string {
 
 /**
  * Distance for the leg that ends at stops[index]. Between two stops with coordinates it is the
- * straight line from the previous stop. For the first stop there is no rider position, so a drop
- * uses its own trip (pickup to drop) and a pickup has no distance. Always labelled.
+ * straight line from the previous stop. For the first stop there is no rider position, so it shows
+ * the job's own trip (pickup to drop), labelled "Trip". Always labelled.
  */
 export function legLine(stops: Stop[], index: number): string | undefined {
   const stop = stops[index]
   if (!stop) return undefined
   const previous = stops[index - 1]
   if (previous?.at && stop.at) return `Leg ${formatKm(straightLineKm(previous.at, stop.at))} km straight-line`
-  if (stop.kind === 'drop') {
-    const trip = distanceLine(stop.job)
-    return trip ? `Trip ${trip}` : undefined
-  }
-  return undefined
+  const trip = distanceLine(stop.job)
+  return trip ? `Trip ${trip}` : undefined
 }
 
 export interface NextStopView {
@@ -75,6 +72,8 @@ export function nextStopView(
       `${stop.kind === 'pickup' ? 'PICKUP' : 'DROP'}: ${short(stop.place, 22)}`,
       ...(then ? [`Then ${then.kind}: ${short(then.place, 18)}`] : ['Then: last stop']),
       ...(leg ? [short(leg, 30)] : []),
+      // Straight line from this stop to the one after it, when both have coordinates.
+      ...(then ? [legLine(stops, 1)].flatMap(line => line?.startsWith('Leg ') ? [`To next ${line.slice(4)}`] : []) : []),
       `Pay: ${short(stop.job.pay)}`,
       `Today: ${deliveredToday} delivered, ${stops.length} left`,
     ],

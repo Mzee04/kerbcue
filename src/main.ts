@@ -214,7 +214,7 @@ async function start(): Promise<void> {
       || (jobs.length > 1 ? 'Swipe to browse' : undefined))
     return {
       action: busy ? undefined : { kind: 'claim', job },
-      text: [title, ...deliveryLines(job), '', status, ...(hint ? [hint] : [])].join('\n'),
+      text: [title, ...deliveryLines(job), '', status, ...(hint ? [hint] : []), ...(deliveredToday ? [`Today: ${deliveredToday} delivered`] : [])].join('\n'),
     }
   }
 

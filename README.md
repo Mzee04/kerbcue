@@ -67,7 +67,7 @@ curl -fsS -X POST http://localhost:8787/jobs \
   -d '{"pickup":"Riverside Depot @ 40.0000,10.0000","drop":"12 Park Lane @ 40.0150,10.0200","pay":"15 USD"}'
 ```
 
-An empty body `{}` adds a sample job with no coordinates. Open jobs appear within a few seconds. Use **Up** or **Down** to browse, **Click** to claim the displayed job, and **Double Click** to open the system exit dialog. After a claim, the glasses show **My job**. Click marks it **Picked up**, then **Delivered**. If another courier wins first, the glasses show **Job already taken** and move to the next open job.
+An empty body `{}` adds a sample job with no coordinates. Open jobs appear within a few seconds. Use **Up** or **Down** to browse, **Click** to claim the displayed job, and **Double Click** to open the system exit dialog. After a claim, the glasses show **Next stop**. Click marks the stop **Picked up**, then **Delivered**. If another courier wins first, the glasses show **Job already taken** and move to the next open job.
 
 To simulate a second courier, open a second simulator at `http://localhost:5173/?courier=b`. It keeps its own link. You can also use curl with the second device key from `POST /couriers/link`.
 

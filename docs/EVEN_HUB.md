@@ -40,3 +40,7 @@ Install from Even Realities App → Me → Beta tester, lock the phone for 5 min
 - **Description:** Kerbcue puts your dispatcher's delivery jobs on your glasses. See pickup, drop, pay and distance at a glance, tap to claim, tap to mark Picked up, tap twice to confirm Delivered. Your dispatcher's Telegram card updates automatically. Link your Telegram once from the glasses.
 - **Release notes (en):** First release: claim delivery jobs from your Telegram dispatch group, and mark Picked up and Delivered, right from your glasses.
 - **Example persona (illustrative, not a real person):** Tunde rides a bike for a Lagos food-delivery crew. His dispatcher posts jobs in a Telegram group. With Kerbcue, Tunde sees "Mama Put Kitchen, Yaba → 14 Allen Avenue, Ikeja, 3500 NGN, 9.8 km" on his glasses, claims it with one tap while his hands stay on the handlebars, and the group sees "Claimed by Tunde" at once.
+
+## Hosting on Render (review sandbox)
+
+`render.yaml` is a Blueprint for an always-on Starter web service in Frankfurt (`KERBCUE_REVIEW_SANDBOX=1`, in-memory store, no secrets). In the Render dashboard choose New > Blueprint, pick this repo and the `even-hub-polish` branch. Render needs a card on file. Then run `KERBCUE_BACKEND_ORIGIN=https://<service>.onrender.com npm run pack:release`.

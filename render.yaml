@@ -1,0 +1,23 @@
+# Render Blueprint for the Kerbcue review-sandbox backend (always-on, Starter plan).
+# Dashboard: New > Blueprint > pick this repo and branch. Needs a card on file at Render.
+services:
+  - type: web
+    name: kerbcue-backend
+    runtime: node
+    plan: starter
+    region: frankfurt
+    branch: even-hub-polish
+    autoDeployTrigger: off
+    buildCommand: npm ci --omit=dev
+    startCommand: npm run server
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: NODE_ENV
+        value: production
+      - key: KERBCUE_REVIEW_SANDBOX
+        value: "1"
+      - key: PUBLIC_ORIGIN
+        value: "*"
+      - key: KERBCUE_DATA_FILE
+        value: memory

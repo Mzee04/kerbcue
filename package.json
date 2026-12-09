@@ -2,6 +2,7 @@
   "name": "kerbcue",
   "private": true,
   "version": "0.1.0",
+  "author": "Toyyib Olamilekan",
   "type": "module",
   "engines": {
     "node": ">=22.18.0"
